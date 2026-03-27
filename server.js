@@ -21,10 +21,10 @@ const pool = mysql.createPool({
 function testConnection() {
   pool.getConnection((err, connection) => {
     if (err) {
-      console.log('⏳ Waiting for MySQL...');
+      console.log(' Waiting for MySQL...');
       setTimeout(testConnection, 3000);
     } else {
-      console.log('✅ MySQL connected successfully');
+      console.log('MySQL connected successfully');
       connection.query(`CREATE TABLE IF NOT EXISTS users (
         id INT AUTO_INCREMENT PRIMARY KEY,
         user_id VARCHAR(50) UNIQUE NOT NULL,
@@ -35,8 +35,8 @@ function testConnection() {
         date_of_birth DATE,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )`, (err) => {
-        if (err) console.log('❌ Table error:', err.message);
-        else console.log('✅ Table ready');
+        if (err) console.log(' Table error:', err.message);
+        else console.log(' Table ready');
         connection.release();
       });
     }
