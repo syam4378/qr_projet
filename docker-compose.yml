@@ -1,0 +1,27 @@
+services:
+  db:
+    image: mysql:8
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: Syam@8056
+      MYSQL_DATABASE: qr_users
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+  app:
+    image: syampraveenl7/qr-project1:latest
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASS: Syam@8056
+      DB_NAME: qr_users
+    depends_on:
+      - db
+
+volumes:
+  db_data:

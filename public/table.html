@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Users Table</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f2f5; padding: 2rem 1rem; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px; }
+    h1 { font-size: 22px; font-weight: 700; color: #111; }
+    .count { font-size: 13px; color: #888; background: #fff; border: 1px solid #e0e0e0; border-radius: 20px; padding: 4px 14px; }
+    .add-btn { background: #378ADD; color: #fff; border: none; border-radius: 8px; padding: 9px 18px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .add-btn:hover { background: #185FA5; }
+    .wrap { background: #fff; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); overflow: hidden; max-width: 600px; }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { background: #f8f9fa; }
+    th { font-size: 11px; font-weight: 700; color: #777; text-transform: uppercase; letter-spacing: 0.6px; padding: 14px 20px; border-bottom: 1px solid #eee; text-align: left; }
+    td { padding: 14px 20px; border-bottom: 0.5px solid #f0f0f0; font-size: 14px; color: #222; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafcff; }
+    .uid { background: #E6F1FB; color: #0C447C; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; white-space: nowrap; }
+    .qr-wrap { display: flex; align-items: center; }
+    .qr-wrap canvas, .qr-wrap img { border-radius: 6px; }
+    .empty { text-align: center; padding: 4rem; color: #aaa; font-size: 14px; }
+    .loading { text-align: center; padding: 4rem; color: #aaa; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Registered Users</h1>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <span class="count" id="countBadge">Loading...</span>
+      <a href="/form.html" class="add-btn">+ Add User</a>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>User ID</th>
+        <th>Name</th>
+          <th>QR Code</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr><td colspan="3" class="loading">Loading users...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    async function loadUsers() {
+      const tbody = document.getElementById('tbody');
+      const countBadge = document.getElementById('countBadge');
+
+      try {
+        const res = await fetch('/api/users');
+        const users = await res.json();
+
+        countBadge.textContent = users.length + ' user' + (users.length !== 1 ? 's' : '');
+
+        if (!users.length) {
+          tbody.innerHTML = '<tr><td colspan="3" class="empty">No users yet. <a href="/form.html">Add one →</a></td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = '';
+
+        users.forEach((u, i) => {
+          const dob = u.date_of_birth ? new Date(u.date_of_birth).toLocaleDateString('en-GB') : '—';
+          const reg = new Date(u.created_at).toLocaleString('en-GB', {
+            day: '2-digit', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+          });
+
+          // QR contains ALL user details — sir sees everything on scan
+          const qrText = [
+            'ID: '         + u.id,
+            'User ID: '    + u.user_id,
+            'Name: '       + u.name,
+            'Email: '      + u.email,
+            'Phone: '      + (u.phone || '—'),
+            'DOB: '        + dob,
+            'Address: '    + (u.address || '—'),
+            'Registered: ' + reg
+          ].join('\n');
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><span class="uid">${u.user_id}</span></td>
+             <td style="font-weight:500;">${u.name}</td>
+            <td><div class="qr-wrap" id="qr${i}"></div></td>
+          `;
+          tbody.appendChild(tr);
+
+          new QRCode(document.getElementById('qr' + i), {
+            text: qrText,
+            width: 100,
+            height: 100,
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        });
+
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="3" class="empty">Failed to load. Is the server running?</td></tr>';
+        countBadge.textContent = 'Error';
+      }
+    }
+
+    loadUsers();
+  </script>
+</body>
+</html>
